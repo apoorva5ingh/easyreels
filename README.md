@@ -1,78 +1,74 @@
+<div align="center">
+
+<img src="public/favicon.svg" width="76" alt="EasyReels logo">
+
 # EasyReels
 
 **Save a reel. Keep it simple.**
 
-A small, mobile-first Instagram Reel downloader by **Apoorva Deep Singh**.
+A little tool for keeping the videos you're allowed to keep.
 
-Target domain: https://easyreels.net
+[![Open EasyReels](https://img.shields.io/badge/Open%20EasyReels-235c40?style=for-the-badge&logo=render&logoColor=white)](https://easyreels-mvrw.onrender.com)
 
-No accounts. No advertising. No private Reel access. Only download content you own or have permission to use.
+![Node.js](https://img.shields.io/badge/Node.js-22-339933?style=flat-square&logo=node.js&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-Vanilla-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
+![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square&logo=docker&logoColor=white)
 
-## Run locally
+</div>
 
-Install Node.js 22+, Python 3 and FFmpeg. Install yt-dlp using its official instructions: https://github.com/yt-dlp/yt-dlp#installation.
+---
 
-    cp .env.example .env
-    npm install
-    npm run check
-    npm test
-    npm start
+### The idea
 
-Open http://localhost:3000. On Linux you can also run the complete Docker image:
+Downloading a reel shouldn't mean navigating a dozen buttons. EasyReels turns a public Instagram Reel link into an MP4 you can save, without an account or unnecessary clutter.
 
-    docker build -t easyreels .
-    docker run --rm -p 3000:3000 -e PORT=3000 -e NODE_ENV=development easyreels
+### Three little steps
 
-The included tests use mocked extraction; they do not prove Instagram connectivity.
+| 01 — Copy | 02 — Paste | 03 — Save |
+| :---: | :---: | :---: |
+| Copy a Reel's share link. | Paste it and confirm permission. | Download your MP4. |
 
-## Deploy to Render
+Works in modern phone, tablet and desktop browsers. On iPhone or iPad, open the downloaded file in **Files → Share → Save Video**, when available.
 
-1. Sign in at https://dashboard.render.com.
-2. New → Blueprint → connect apoorva5ingh/easyreels → select main.
-3. Select a free instance or upgrade according to your actual traffic. Fill CONTACT_EMAIL with an address you explicitly want public. Click Deploy/Apply.
-4. Alternatively, New → Web Service → select the repo, main, Docker runtime, root directory blank, Dockerfile path ./Dockerfile, Docker command blank (uses CMD). Set the environment below and health check /health.
-5. Render builds the Dockerfile (Node, FFmpeg, Python, yt-dlp and npm dependencies). The start command is npm start, executed by Docker CMD. Render provides PORT automatically.
-6. Test the exact onrender.com URL displayed by Render and its /health endpoint.
-7. Settings → Custom Domains → Add Custom Domain → easyreels.net. At your DNS provider add A @ 216.24.57.1 (or ALIAS/ANAME to the actual Render hostname) and CNAME www to the exact Render hostname. Remove conflicting web A/AAAA/CNAME records for @ and www only; leave email records intact. Cloudflare users should follow Render's flattening guidance and use DNS-only until verified.
-8. Click Verify in Render. Wait for the dashboard to show the TLS certificate as issued. Test https://easyreels.net and https://www.easyreels.net.
-9. Set CONTACT_INSTAGRAM to your real public Instagram username if desired. Neither address nor handle is invented or published by default. The default contact route is a public GitHub issue; configure a private email before public launch, especially for copyright/privacy requests.
+### What's inside?
 
-Environment:
+- Clean, responsive interface with light and dark themes.
+- MP4 downloads and video previews.
+- Link validation, rate limiting and automatic temporary-file cleanup.
+- No sign-up, ads or Instagram credentials.
 
-| Name | Value / purpose |
-| --- | --- |
-| NODE_ENV | production |
-| PUBLIC_ORIGIN | https://easyreels.net |
-| PORT | Render sets automatically; local default 3000 |
-| MAX_FILE_MB | 50 |
-| MAX_CONCURRENT | 2 |
-| MAX_READY | 8 |
-| CONTACT_EMAIL | Your chosen public support email |
-| CONTACT_INSTAGRAM | Optional public Instagram handle, without @ |
-| YTDLP_PATH | Optional path override, defaults to yt-dlp |
+**Under the hood:** HTML · CSS · JavaScript · Express · yt-dlp · FFmpeg · Docker · Render.
 
-Render documentation: https://render.com/docs/custom-domains and https://render.com/docs/configure-other-dns
+<details>
+<summary><strong>For developers — run it yourself</strong></summary>
 
-## API
+Install Node.js 22, yt-dlp and FFmpeg, then:
 
-POST /api/download with JSON containing url (full HTTPS Instagram Reel URL) and permission (true). Returns a temporary downloadUrl, previewUrl, filename, bytes and expiresIn. GET downloadUrl sends the file as an attachment; GET previewUrl supports byte ranges for browser playback. GET /health reports process readiness, not Instagram availability.
+```bash
+git clone https://github.com/apoorva5ingh/easyreels.git
+cd easyreels
+cp .env.example .env
+npm install
+npm test
+npm start
+```
 
-Only canonical instagram.com/reel URLs are passed to the extractor. No shell, no cookies, no credentials, no proxy rotation. CORS allows the production domain and the Render-provided service URL. Rate limits are per instance and in memory. Temporary files expire after ten minutes; active transfers are allowed to finish. Do not horizontally scale without replacing local state and rate limits with shared equivalents. Review hosting storage/bandwidth limits before public launch.
+Open http://localhost:3000. The repository also includes a Dockerfile and Render Blueprint. Set a public support email using `CONTACT_EMAIL` before launching your own instance. Tests use mocked extraction, not live Instagram requests.
 
-## Test before sharing
+</details>
 
-- iPhone Safari and iPad Safari: paste, consent, prepare, tap Download MP4, open Files/Downloads, Share → Save Video where offered.
-- Android Chrome: paste, download, play from Downloads, verify sound and orientation.
-- Desktop Chrome, Firefox, Edge, Safari: download and preview, keyboard navigation, visible focus, light/dark theme.
-- Try a Reel you own, one with permission, a private/deleted Reel, malformed links and non-Instagram links.
-- Check error messages, rate limit, expired links, response headers and HTTPS.
-- Verify every footer page, sitemap, robots, real contact email and DNS.
-- Run npm run check and npm test after changes.
+> **A note on downloads:** Only download content you own or have permission to use. Private or restricted reels are not supported. Instagram may block automated downloads, and free hosting may take time to wake up.
 
-## Known limits
+---
 
-Instagram can block anonymous extraction, including from a Render IP. No service can guarantee every public Reel. The app fails clearly instead of bypassing login or private-content restrictions. yt-dlp is refreshed when the Docker image is rebuilt without a cached install layer; keep it updated and test with authorized media. Free Render instances may sleep and are not appropriate for guaranteed uptime. No dependency lockfile was initially committed; generate and commit one using npm install before relying on reproducible builds. The legal pages are draft operational policies, not legal advice; review applicable privacy, copyright, platform terms and DMCA obligations before public launch.
+<div align="center">
 
-© 2026 Apoorva Deep Singh / EasyReels. All rights reserved.
+Built by **[Apoorva Deep Singh](https://github.com/apoorva5ingh)**
 
-EasyReels is not affiliated with, endorsed by or connected to Instagram or Meta.
+[Visit EasyReels](https://easyreels-mvrw.onrender.com) · [Report an issue](https://github.com/apoorva5ingh/easyreels/issues)
+
+<sub>© 2026 Apoorva Deep Singh / EasyReels. All rights reserved.</sub>
+
+<sub>Not affiliated with, endorsed by or connected to Instagram or Meta.</sub>
+
+</div>
