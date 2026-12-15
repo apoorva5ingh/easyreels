@@ -1,0 +1,21 @@
+{
+  "name": "easyreels",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A small, straightforward public Instagram Reel downloader.",
+  "type": "module",
+  "engines": {
+    "node": ">=22 <25"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "test": "node --test",
+    "check": "node --check server.js && node --check lib/reels.js && node --check public/assets/app.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "helmet": "^8.1.0",
+    "cors": "^2.8.5",
+    "express-rate-limit": "^8.1.0"
+  }
+}

@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: easyreels
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PUBLIC_ORIGIN
+        value: https://easyreels.net
+      - key: MAX_FILE_MB
+        value: "50"
+      - key: MAX_CONCURRENT
+        value: "2"
+      - key: MAX_READY
+        value: "8"
+      - key: CONTACT_EMAIL
+        sync: false
+      - key: CONTACT_INSTAGRAM
+        value: ""
