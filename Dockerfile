@@ -10,6 +10,6 @@ RUN if [ -f package-lock.json ]; then npm ci --omit=dev --no-audit --no-fund; el
 COPY --chown=node:node . .
 USER node
 # Block deployments if real media fixtures cannot be processed.
-RUN node --test test/media.test.js
+RUN MEDIA_FIXTURE_TEST=1 node --test test/media.test.js
 EXPOSE 10000
 CMD ["npm","start"]
