@@ -19,7 +19,7 @@ const bounded = (value, fallback, min, max) => {
 export function createApp({ extract = extractReel, resolveShare = resolveReel, ttl = 600_000, limit = 6 } = {}) {
   const app = express();
   const maxBytes = bounded(process.env.MAX_FILE_MB, 50, 5, 100) * 1024 * 1024;
-  const maxActive = bounded(process.env.MAX_CONCURRENT, 2, 1, 4);
+  const maxActive = bounded(process.env.MAX_CONCURRENT, 1, 1, 4);
   const maxReady = bounded(process.env.MAX_READY, 8, 2, 16);
   const origin = process.env.PUBLIC_ORIGIN || 'https://easyreels.net';
   const allowed = new Set([origin, 'https://easyreels.net', 'https://www.easyreels.net']);
@@ -95,7 +95,10 @@ export function createApp({ extract = extractReel, resolveShare = resolveReel, t
       keep = true;
       res.json({ downloadUrl: '/api/media/' + token, previewUrl: '/api/media/' + token + '?inline=1', filename: 'easyreels-' + reel.shortcode + '.mp4', bytes: st.size, expiresIn: Math.floor(ttl / 1000) });
     } catch (e) {
-      if (!controller.signal.aborted) next(e);
+      if (!controller.signal.aborted) {
+        console.warn('Reel preparation failed:', e instanceof ReelError ? e.code : 'SERVER_ERROR');
+        next(e);
+      }
     } finally {
       active--;
       controllers.delete(controller);
@@ -155,7 +158,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const app = createApp();
   const port = bounded(process.env.PORT, 3000, 1, 65535);
   const server = app.listen(port, '0.0.0.0', () => console.log('EasyReels listening on port ' + port));
-  server.requestTimeout = 120_000;
+  server.requestTimeout = 180_000;
   server.headersTimeout = 20_000;
   for (const event of ['SIGTERM', 'SIGINT']) process.once(event, () => {
     void app.locals.close();

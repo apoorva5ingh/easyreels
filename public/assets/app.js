@@ -73,8 +73,8 @@ if (form) {
     if (!document.querySelector('#permission').checked) { message('Please confirm you have permission to download this reel.', 'error'); return; }
     controller = new AbortController();
     submit.disabled = true; submit.textContent = 'Getting your video…'; cancel.hidden = false;
-    message('Getting your video from Instagram. This may take a moment.');
-    const timeout = setTimeout(() => controller?.abort(), 115_000);
+    message('Getting your video and checking MP4 compatibility…');
+    const timeout = setTimeout(() => controller?.abort(), 170_000);
     try {
       const response = await fetch('/api/download', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url, permission: true }), signal: controller.signal });
       const data = await response.json().catch(() => ({}));
@@ -87,8 +87,9 @@ if (form) {
       expires = Date.now() + data.expiresIn * 1000;
       document.querySelector('#file-info').textContent = 'MP4 · ' + (data.bytes / 1024 / 1024).toFixed(1) + ' MB · link available for ' + Math.round(data.expiresIn / 60) + ' minutes';
       result.hidden = false;
-      message(ios ? 'Your video is ready. Tap Download MP4 or open the video to save it.' : 'Your video is ready. If it does not download automatically, tap Download MP4.');
-      if (!ios) save.click();
+      message(ios ? 'Your video is ready. Tap Download MP4 or open the video to save it.' : 'Your video is ready. Tap Download MP4 to save it.');
+      // Keep downloads user-initiated: browsers may block asynchronous clicks.
+      save.focus({ preventScroll: true });
       expiryTimer = setTimeout(() => { resetResult(); message('This download link expired. Paste the reel again.', 'error'); }, Math.max(0, expires - Date.now()));
     } catch (error) {
       message(error.name === 'AbortError' ? 'Download cancelled or timed out. You can try again.' : (error.message || 'Unable to download this reel.'), 'error');
@@ -96,6 +97,9 @@ if (form) {
       clearTimeout(timeout);
       controller = null; submit.disabled = false; submit.textContent = 'Download'; cancel.hidden = true;
     }
+  });
+  video.addEventListener('error', () => {
+    if (!result.hidden && video.getAttribute('src')) message('Preview could not play in this browser. Try Download MP4 and open it in your device’s video player.', 'error');
   });
   for (const link of [save, open]) link.addEventListener('click', event => {
     if (Date.now() >= expires) { event.preventDefault(); resetResult(); message('The link expired. Paste the reel again.', 'error'); }
