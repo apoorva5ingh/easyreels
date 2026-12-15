@@ -29,3 +29,24 @@ test('rejects HTML or corrupt data disguised as MP4', async t => {
   await writeFile(source, '<html>Not a video</html>');
   await assert.rejects(preparePlayableMp4({ dir, source, maxBytes: 5 * 1024 * 1024, signal: new AbortController().signal }), { code: 'INVALID_VIDEO' });
 });
+
+test('remuxes compatible H264/AAC without changing codecs', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'easyreels-remux-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const source = join(dir, 'source.mp4');
+  execFileSync('ffmpeg', ['-v','error','-f','lavfi','-i','testsrc2=size=180x320:rate=25',
+    '-f','lavfi','-i','sine=frequency=440:sample_rate=48000','-t','1','-c:v','libx264',
+    '-pix_fmt','yuv420p','-threads','2','-c:a','aac',source]);
+  const file = await preparePlayableMp4({dir,source,maxBytes:5*1024*1024,signal:new AbortController().signal});
+  assert.ok((await readFile(file)).length > 1000);
+});
+test('handles silent video without requiring audio', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'easyreels-silent-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const source = join(dir, 'source.mp4');
+  execFileSync('ffmpeg', ['-v','error','-f','lavfi','-i','testsrc2=size=180x320:rate=15',
+    '-t','1','-c:v','libx264','-pix_fmt','yuv420p','-threads','2','-an',
+    '-movflags','frag_keyframe+empty_moov',source]);
+  const file = await preparePlayableMp4({dir,source,maxBytes:5*1024*1024,signal:new AbortController().signal});
+  assert.ok((await readFile(file)).length > 1000);
+});

@@ -9,5 +9,7 @@ COPY package*.json ./
 RUN if [ -f package-lock.json ]; then npm ci --omit=dev --no-audit --no-fund; else npm install --omit=dev --no-audit --no-fund; fi
 COPY --chown=node:node . .
 USER node
+# Block deployments if real media fixtures cannot be processed.
+RUN node --test test/media.test.js
 EXPOSE 10000
 CMD ["npm","start"]
