@@ -7,7 +7,9 @@ function themeLabel() {
   if (theme) { theme.textContent = current === 'dark' ? 'Light mode' : 'Dark mode'; theme.setAttribute('aria-pressed', String(current === 'dark')); }
 }
 themeLabel();
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeLabel);
+const themeQuery = matchMedia('(prefers-color-scheme: dark)');
+if (themeQuery.addEventListener) themeQuery.addEventListener('change', themeLabel);
+else themeQuery.addListener?.(themeLabel);
 theme?.addEventListener('click', () => {
   root.dataset.theme = (root.dataset.theme || preferred()) === 'dark' ? 'light' : 'dark';
   try { localStorage.setItem('easyreels-theme', root.dataset.theme); } catch {}
@@ -64,8 +66,8 @@ if (form) {
     if (controller) return;
     resetResult();
     const url = input.value.trim();
-    if (!/^https:\/\/(?:www\.|m\.)?instagram\.com\/reel\/[A-Za-z0-9_-]{5,64}\/?(?:[?#][^\s]*)?$/i.test(url) || url.length > 2048) {
-      message('That does not look like an Instagram Reel link. Copy the link from the Reel’s Share menu.', 'error');
+    if (!url || url.length > 2048) {
+      message('Paste an Instagram Reel link or the full share message.', 'error');
       input.focus(); return;
     }
     if (!document.querySelector('#permission').checked) { message('Please confirm you have permission to download this reel.', 'error'); return; }

@@ -26,7 +26,7 @@ Downloading a reel shouldn't mean navigating a dozen buttons. EasyReels turns a 
 
 | 01 — Copy | 02 — Paste | 03 — Save |
 | :---: | :---: | :---: |
-| Copy a Reel's share link. | Paste it and confirm permission. | Download your MP4. |
+| Copy a Reel or short share link. | Paste it and confirm permission. | Download your MP4. |
 
 Works in modern phone, tablet and desktop browsers. On iPhone or iPad, open the downloaded file in **Files → Share → Save Video**, when available.
 

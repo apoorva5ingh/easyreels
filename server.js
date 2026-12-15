@@ -7,7 +7,7 @@ import { mkdtemp, lstat, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { normalizeReel, ReelError, extractReel } from './lib/reels.js';
+import { normalizeReel, resolveReel, ReelError, extractReel } from './lib/reels.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const isProd = process.env.NODE_ENV === 'production';
@@ -16,7 +16,7 @@ const bounded = (value, fallback, min, max) => {
   return Number.isInteger(n) && n >= min && n <= max ? n : fallback;
 };
 
-export function createApp({ extract = extractReel, ttl = 600_000, limit = 6 } = {}) {
+export function createApp({ extract = extractReel, resolveShare = resolveReel, ttl = 600_000, limit = 6 } = {}) {
   const app = express();
   const maxBytes = bounded(process.env.MAX_FILE_MB, 50, 5, 100) * 1024 * 1024;
   const maxActive = bounded(process.env.MAX_CONCURRENT, 2, 1, 4);
@@ -41,7 +41,7 @@ export function createApp({ extract = extractReel, ttl = 600_000, limit = 6 } = 
     if (req.headers.origin && !allowed.has(req.headers.origin)) return res.status(403).json({ code: 'ORIGIN_DENIED', message: 'This origin is not allowed.' });
     next();
   }, cors({ origin: (o, cb) => cb(null, !!o && allowed.has(o)), methods: ['GET', 'HEAD', 'POST'], allowedHeaders: ['Content-Type'], credentials: false }));
-  app.use(express.json({ limit: '4kb' }));
+  app.use(express.json({ limit: '12kb' }));
   const limited = (req, res) => res.status(429).json({ code: 'RATE_LIMIT', message: 'Too many requests. Please wait a few minutes and try again.' });
   const prepareLimit = rateLimit({ windowMs: 10 * 60_000, limit, standardHeaders: 'draft-8', legacyHeaders: false, handler: limited });
   const mediaLimit = rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false, handler: limited });
@@ -82,6 +82,7 @@ export function createApp({ extract = extractReel, ttl = 600_000, limit = 6 } = 
     res.once('close', disconnect);
     let dir, keep = false;
     try {
+      reel = await resolveShare(reel, { signal: controller.signal });
       dir = await mkdtemp(join(tmpdir(), 'easyreels-'));
       const file = await extract({ url: reel.url, dir, maxBytes, signal: controller.signal });
       if (controller.signal.aborted) return;
